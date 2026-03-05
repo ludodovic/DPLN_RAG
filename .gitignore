@@ -8,6 +8,7 @@ rawData
 markdownData
 config.json
 vectorise_docs.py
+tmp.py
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

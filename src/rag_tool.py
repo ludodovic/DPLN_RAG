@@ -1,5 +1,7 @@
 from typing import List
+
 from rapidfuzz import fuzz
+import ahocorasick
 
 from langchain_mongodb import MongoDBAtlasVectorSearch
 from langchain_core.documents import Document
@@ -8,7 +10,7 @@ from utilities.MyEmbeddings import MyEmbeddings
 
 
 class RAGTool:
-    def __init__(self, database, embedding_model: str = 'bert-base-nli-mean-tokens', k: int = 3):
+    def __init__(self, database, embedding_model: str = 'bert-base-nli-mean-tokens', k: int = 5):
         """Initialise l'outil RAG.
         
         Args:
@@ -18,6 +20,13 @@ class RAGTool:
         """
         self.k = k
         self.database = database
+
+        self.aho_corasick_automaton = ahocorasick.Automaton()
+        with open("F:/Work/Coding/DPLN_RAG/data/dofusdb_vocabulary.txt", "r", encoding="utf-8") as f:
+            for line in f:
+                word = line.strip()
+                self.aho_corasick_automaton.add_word(word, word)
+        self.aho_corasick_automaton.make_automaton()
 
         self.embedding_model = MyEmbeddings(embedding_model)
         # Initialisation des magasins de vecteurs
@@ -35,6 +44,17 @@ class RAGTool:
                 relevance_score_fn="cosine",
             )
     
+    def get_dictonary_items(self, query_string: str) -> List[str]:
+        """Utilise l'automate Aho-Corasick pour trouver les éléments du dictionnaire dans une chaîne de requête.
+        
+        Args:
+            query_string: La chaîne de requête à analyser.
+        """
+        items = []
+        for item in self.aho_corasick_automaton.iter(query_string):
+            items.append(item[1])
+        return items
+
     def get_best_name(self, store_name: str, subject_name: str) -> str:
         list = []
         best_score = 0
